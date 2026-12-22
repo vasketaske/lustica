@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SlidersHorizontal, Info, X } from 'lucide-react';
+import { SlidersHorizontal, Info, X, TrainFront } from 'lucide-react';
 import MapView from './components/MapView';
 import LeftSidebar from './components/LeftSidebar';
 import RightSidebar from './components/RightSidebar';
@@ -57,6 +57,7 @@ export default function App() {
       </main>
       <div className={`app-side app-right ${drawer === 'right' ? 'open' : ''}`}><RightSidebar /></div>
       {drawer && <button className="app-close" onClick={() => setDrawer(null)} aria-label={t('common.close')}><X size={20} /></button>}
+      <a href="./routemap.html" className="app-routes"><TrainFront size={18} /> {t('mobile.trainRoutes')}</a>
       <nav className="app-tabs">
         <button onClick={() => setDrawer(drawer === 'left' ? null : 'left')} aria-expanded={drawer === 'left'}><SlidersHorizontal size={16} /> {t('mobile.tools')}</button>
         <button onClick={() => setDrawer(drawer === 'right' ? null : 'right')} aria-expanded={drawer === 'right'}><Info size={16} /> {t('mobile.analysis')}</button>

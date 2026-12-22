@@ -804,6 +804,7 @@
     "tools": "Map and tools",
     "analysis": "Analysis",
     "routes": "Routes and stations",
-    "showMap": "Show map"
+    "showMap": "Show map",
+    "trainRoutes": "Show train routes"
   }
 }

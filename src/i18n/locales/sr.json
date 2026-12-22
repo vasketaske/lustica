@@ -808,6 +808,7 @@
     "tools": "Mapa i alati",
     "analysis": "Analiza",
     "routes": "Trase i stanice",
-    "showMap": "Prikaži mapu"
+    "showMap": "Prikaži mapu",
+    "trainRoutes": "Prikaži trase voza"
   }
 }

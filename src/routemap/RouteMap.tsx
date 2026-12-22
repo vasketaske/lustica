@@ -133,7 +133,7 @@ export default function RouteMap() {
     const m = new maplibregl.Map({ container: box.current!, style: style(), bounds: [[NET_BBOX[0], NET_BBOX[1]], [NET_BBOX[2], NET_BBOX[3]]], maxPitch: 75, attributionControl: { compact: true } } as never);
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
-    m.on('load', () => { m.addImage('arrow', arrowImage(), { sdf: true }); setMap(m); (window as never as { __routeMap: MLMap }).__routeMap = m; });
+    m.once('style.load', () => { m.addImage('arrow', arrowImage(), { sdf: true }); setMap(m); (window as never as { __routeMap: MLMap }).__routeMap = m; });
     m.on('error', (e) => console.warn('[routemap]', (e as unknown as { error?: { message?: string } }).error?.message));
     return () => m.remove();
   }, []);
