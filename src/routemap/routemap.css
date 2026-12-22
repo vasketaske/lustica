@@ -17,6 +17,7 @@
 .rm-strow { display: flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 2px 0; }
 .rm-tag { font-size: 9px; font-weight: 700; letter-spacing: .04em; padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
 .rm-tag-approximate { color: #1b1300; background: #ffcf5c; }
+  .rm-tag-assumed { color: #fff; background: #c2570c; }
 .rm-tag-manual { color: #001b10; background: #3fe0a0; }
 .rm-tag-unlocated { color: #fff; background: #b3203d; }
 .rm-hint { margin-top: 6px; font-size: 11px; color: var(--warn); }

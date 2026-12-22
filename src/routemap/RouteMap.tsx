@@ -11,7 +11,7 @@ import { fmtDist, fmtNum, fmtCoord, fmtPct, fmtDuration, type LngLat } from '../
 import { dateTime } from '../i18n/format';
 import { download } from '../lib/io';
 import LanguageSwitcher from '../components/LanguageSwitcher';
-import { loadNetwork, netFromGeoJSON, RoadNetwork, OFM_TILEJSON, NET_BBOX, type NetData } from './roadnet';
+import { loadBundled, loadNetwork, netFromGeoJSON, RoadNetwork, OFM_TILEJSON, NET_BBOX, type NetData } from './roadnet';
 import { matchStations, buildRoutes, indicativeMinutes, ROUTES, LAYER_COLORS, STATIONS, type BuiltRoute, type LayerId, type StationPos, type RouteId } from './plan';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -95,7 +95,7 @@ export default function RouteMap() {
   // ---------- data ----------
   const fetchNet = () => {
     setLoad({ state: 'loading', done: 0, total: 0 });
-    loadNetwork((done, total) => setLoad({ state: 'loading', done, total }))
+    loadBundled().catch(() => loadNetwork((done, total) => setLoad({ state: 'loading', done, total })))
       .then((d) => { if (!d.roads.length) throw new Error('0 roads'); setData(d); setLoad({ state: 'ok', done: d.tiles, total: d.tiles }); })
       .catch((e) => setLoad({ state: 'error', done: 0, total: 0, msg: (e as Error).message }));
   };
@@ -257,6 +257,9 @@ export default function RouteMap() {
     map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: small() ? { top: 50, bottom: 80, left: 40, right: 50 } : { top: 60, bottom: 60, left: 400, right: 60 }, duration: 900, maxZoom: 16 });
   };
 
+  const fitted = useRef(false);
+  useEffect(() => { if (map && routes.length && !fitted.current) { fitted.current = true; fit(); } });
+
   // ---------- exports ----------
   const exportGeoJSON = () => {
     const feats: GeoJSON.Feature[] = [];
@@ -312,7 +315,7 @@ export default function RouteMap() {
 
         <div className={`rm-status mt-2 ${load.state === 'error' ? 'rm-status-err' : ''}`} data-load={load.state}>
           {load.state === 'loading' && t('rm.data.loading', { done: load.done, total: load.total || '…' })}
-          {load.state === 'ok' && data && (data.tiles ? t('rm.data.loaded', { roads: fmtNum(data.roads.length), places: fmtNum(data.places.length), tiles: data.tiles }) : t('rm.data.loadedFile', { roads: fmtNum(data.roads.length), places: fmtNum(data.places.length), file: data.source }))}
+          {load.state === 'ok' && data && (data.date ? t('rm.data.bundled', { roads: fmtNum(data.roads.length), date: new Intl.DateTimeFormat(i18n.language === 'sr' ? 'sr-Latn-RS' : 'en-GB').format(new Date(data.date)) }) : data.tiles ? t('rm.data.loaded', { roads: fmtNum(data.roads.length), places: fmtNum(data.places.length), tiles: data.tiles }) : t('rm.data.loadedFile', { roads: fmtNum(data.roads.length), places: fmtNum(data.places.length), file: data.source }))}
           {load.state === 'error' && (<><AlertTriangle size={12} className="mr-1 inline" />{t('rm.data.failed', { msg: load.msg })}
             <div className="mt-1.5 flex gap-1.5"><button className="rm-btn" onClick={fetchNet}><RotateCcw size={11} /> {t('rm.data.retry')}</button><button className="rm-btn" onClick={() => fileRef.current?.click()}><Upload size={11} /> {t('rm.data.loadFile')}</button></div></>)}
           <input ref={fileRef} type="file" accept=".geojson,.json" className="hidden" onChange={(e) => loadFile(e.target.files?.[0])} />

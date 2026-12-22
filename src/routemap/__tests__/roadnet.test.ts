@@ -54,11 +54,11 @@ describe('road network from vector tiles', () => {
     expect(r.segments.some((s) => s.props.class === 'track')).toBe(true);
   });
   test('station names are matched diacritics-insensitively with layer preference', () => {
-    const m = matchStations(data, {});
+    const m = matchStations(data, {}, {});
     expect(m.zanjice.status).toBe('approximate');
     expect(dist(m.zanjice.lngLat!, C)).toBeLessThan(5);
     expect(dist(m.rose.lngLat!, D)).toBeLessThan(5);
     expect(m.azuro.status).toBe('unlocated');
-    expect(matchStations(data, { azuro: [18.6, 42.4] }).azuro.status).toBe('manual');
+    expect(matchStations(data, { azuro: [18.6, 42.4] }, {}).azuro.status).toBe('manual');
   });
 });

@@ -665,17 +665,20 @@
       "loadFile": "Učitaj putnu mrežu (GeoJSON)",
       "source": "Podaci o putevima: saradnici OpenStreetMap-a, preko servisa OpenFreeMap (šema OpenMapTiles)",
       "retry": "Pokušaj ponovo",
-      "loadedFile": "{{roads}} deonica puteva i {{places}} imenovanih mesta iz fajla {{file}} (ne iz pločica OpenStreetMap-a)"
+      "loadedFile": "{{roads}} deonica puteva i {{places}} imenovanih mesta iz fajla {{file}} (ne iz pločica OpenStreetMap-a)",
+      "bundled": "{{roads}} deonica puteva iz OpenStreetMap-a, sačuvano {{date}}"
     },
     "status": {
       "approximate": "PRIBLIŽNO",
       "manual": "RUČNO",
-      "unlocated": "NIJE PRONAĐENO"
+      "unlocated": "NIJE PRONAĐENO",
+      "assumed": "PRETPOSTAVKA"
     },
     "statusLong": {
       "approximate": "Približno — položaj preuzet iz podudaranja naziva u podacima mape (OpenStreetMap); nije provereno na terenu",
       "manual": "Postavljeno ručno; nije provereno na terenu",
-      "unlocated": "Nije pronađeno u podacima OpenStreetMap-a — postavite ručno na mapi"
+      "unlocated": "Nije pronađeno u podacima OpenStreetMap-a — postavite ručno na mapi",
+      "assumed": "Pretpostavka — ovaj naziv ne postoji u OpenStreetMap-u, pa je izabrano najverovatnije mesto. Proverite i po potrebi prevucite oznaku"
     },
     "role": {
       "start": "Početna stanica",

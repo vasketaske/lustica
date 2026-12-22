@@ -3,7 +3,7 @@
 // tile borders into a routable graph; routing never uses footpaths, steps or cycleways.
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
-import { dist, type LngLat } from '../lib/geo';
+import { dist, metersPerDegLat, metersPerDegLon, type LngLat } from '../lib/geo';
 
 export const OFM_TILEJSON = 'https://tiles.openfreemap.org/planet';
 /** Luštica peninsula with the Krtoli / Radovići / Kotor-bay side. */
@@ -12,7 +12,7 @@ export const NET_ZOOM = 14;
 
 export interface RoadFeature { coords: LngLat[]; props: Record<string, string | number | boolean | undefined> }
 export interface PlaceFeature { name: string; layer: 'place' | 'poi' | 'water_name' | 'mountain_peak'; cls: string; subclass?: string; lngLat: LngLat }
-export interface NetData { roads: RoadFeature[]; places: PlaceFeature[]; source: string; tiles: number }
+export interface NetData { roads: RoadFeature[]; places: PlaceFeature[]; source: string; tiles: number; date?: string }
 
 /** Road classes a road train may physically be routed on (OpenMapTiles `transportation.class`). */
 export const DRIVABLE = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service', 'track', 'unclassified', 'residential', 'living_street', 'road']);
@@ -82,6 +82,21 @@ export async function loadNetwork(onProgress?: (done: number, total: number) => 
   return data;
 }
 
+type PackedNet = { date: string; roads: [string, number, number, number[]][] };
+/** Road network bundled with the app (same OpenStreetMap tiles, saved ahead) so routes appear at once. */
+export function unpackNet(j: PackedNet): NetData {
+  return { places: [], tiles: 0, source: 'bundled', date: j.date, roads: j.roads.map(([cls, unpaved, oneway, c]) => {
+    const coords: LngLat[] = [];
+    for (let i = 0; i < c.length; i += 2) coords.push([c[i] / 1e6, c[i + 1] / 1e6]);
+    return { coords, props: { class: cls, ...(unpaved ? { surface: 'unpaved' } : {}), ...(oneway ? { oneway } : {}) } };
+  }) };
+}
+export async function loadBundled(): Promise<NetData> {
+  const r = await fetch(`${import.meta.env.BASE_URL}data/lustica_roads.json`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return unpackNet(await r.json());
+}
+
 /** Road network supplied as GeoJSON (e.g. an Overpass export or a field survey). */
 export function netFromGeoJSON(gj: GeoJSON.FeatureCollection, source: string): NetData {
   const data: NetData = { roads: [], places: [], source, tiles: 0 };
@@ -117,6 +132,7 @@ export class RoadNetwork {
   adj: Edge[][] = [];
   roads: RoadFeature[];
   private grid = new Map<string, number[]>();
+  private main: Uint8Array = new Uint8Array();
   private cell = 0.00005; // ≈ 4–5 m grid for node lookup
 
   constructor(data: NetData) {
@@ -135,7 +151,8 @@ export class RoadNetwork {
         prev = n;
       }
     });
-    this.repairDanglingEnds();
+    this.repairJunctions();
+    this.findMain();
   }
 
   private key(c: LngLat) { return `${Math.floor(c[0] / this.cell)}|${Math.floor(c[1] / this.cell)}`; }
@@ -158,28 +175,61 @@ export class RoadNetwork {
     let w = cls === 'track' ? 3 : cls === 'service' ? 1.8 : cls === 'minor' ? 1.1 : 1;
     if (r.props.surface === 'unpaved') w *= 1.5;
     const cost = len * w;
-    const ow = Number(r.props.oneway) === 1;
-    this.adj[a].push({ to: b, len, cost, road: ri });
-    if (!ow) this.adj[b].push({ to: a, len, cost, road: ri });
+    const ow = Number(r.props.oneway ?? 0);
+    if (ow !== -1) this.adj[a].push({ to: b, len, cost, road: ri });
+    if (ow !== 1) this.adj[b].push({ to: a, len, cost, road: ri });
   }
-  /** Tile seams and simplification can leave a road end a few metres short of the road it meets. */
-  private repairDanglingEnds() {
-    for (let i = 0; i < this.nodes.length; i++) {
-      if (this.adj[i].length !== 1) continue;
-      let best = -1, bd = 6;
-      for (const j of this.near(this.nodes[i], 6)) {
+  /**
+   * Join road ends that touch another road. Simplified tiles may drop the shared vertex, so an end can lie
+   * on the middle of a segment: join it only when it is within 3 m of that segment (or 6 m of a node).
+   */
+  private repairJunctions() {
+    const ends = new Set<number>();
+    for (const r of this.roads) for (const c of [r.coords[0], r.coords[r.coords.length - 1]]) ends.add(this.node(c));
+    for (const i of ends) {
+      const p = this.nodes[i], kx = metersPerDegLon(p[1]), ky = metersPerDegLat(p[1]);
+      let best = -1, bd = Infinity;
+      for (const j of this.near(p, 22)) {
         if (j === i || this.adj[i].some((e) => e.to === j)) continue;
-        const d = dist(this.nodes[i], this.nodes[j]);
-        if (d < bd) { bd = d; best = j; }
+        const d = dist(p, this.nodes[j]);
+        let ok = d < 6;
+        const jx = (this.nodes[j][0] - p[0]) * kx, jy = (this.nodes[j][1] - p[1]) * ky;
+        if (!ok) for (const e of this.adj[j]) {
+          if (e.to === i) continue;
+          const vx = (this.nodes[e.to][0] - p[0]) * kx - jx, vy = (this.nodes[e.to][1] - p[1]) * ky - jy, L = vx * vx + vy * vy;
+          const t = L ? -(jx * vx + jy * vy) / L : -1;
+          if (t >= 0 && t <= 1 && Math.hypot(jx + t * vx, jy + t * vy) < 3) { ok = true; break; }
+        }
+        if (ok && d < bd) { bd = d; best = j; }
       }
-      if (best >= 0) { const road = this.adj[i][0].road; this.adj[i].push({ to: best, len: bd, cost: bd, road }); this.adj[best].push({ to: i, len: bd, cost: bd, road }); }
+      if (best < 0) continue;
+      const road = (this.adj[i][0] ?? this.adj[best][0])?.road;
+      if (road === undefined) continue;
+      this.adj[i].push({ to: best, len: bd, cost: bd, road }); this.adj[best].push({ to: i, len: bd, cost: bd, road });
+    }
+  }
+
+  /** Mark the largest set of nodes that can all reach each other, so stations never snap to a cut-off driveway. */
+  private findMain() {
+    const n = this.nodes.length, rev: number[][] = Array.from({ length: n }, () => []);
+    this.adj.forEach((es, a) => es.forEach((e) => rev[e.to].push(a)));
+    const fwd = (v: number) => this.adj[v].map((e) => e.to), bwd = (v: number) => rev[v];
+    const reach = (seed: number, next: (v: number) => number[]) => { const seen = new Uint8Array(n); seen[seed] = 1; const st = [seed]; while (st.length) for (const w of next(st.pop()!)) if (!seen[w]) { seen[w] = 1; st.push(w); } return seen; };
+    const tried = new Uint8Array(n);
+    let size = 0;
+    for (let v = 0; v < n && size < n / 2; v++) {
+      if (tried[v]) continue;
+      const f = reach(v, fwd), b = reach(v, bwd);
+      let c = 0;
+      const both = f.map((x, k) => { const y = x & b[k]; if (y) { tried[k] = 1; c++; } return y; });
+      if (c > size) { size = c; this.main = both; }
     }
   }
 
   nearestNode(p: LngLat, maxDist = 400): { id: number; d: number } | null {
     let best = -1, bd = Infinity;
     for (let r = 20; r <= maxDist * 2 && best < 0; r *= 2) {
-      for (const i of this.near(p, r)) { if (!this.adj[i].length) continue; const d = dist(p, this.nodes[i]); if (d < bd) { bd = d; best = i; } }
+      for (const i of this.near(p, r)) { if (!this.main[i]) continue; const d = dist(p, this.nodes[i]); if (d < bd) { bd = d; best = i; } }
       if (best >= 0 && bd <= maxDist) break;
     }
     return best >= 0 && bd <= maxDist ? { id: best, d: bd } : null;

@@ -661,17 +661,20 @@
       "loadFile": "Load road network (GeoJSON)",
       "source": "Road data: OpenStreetMap contributors via OpenFreeMap (OpenMapTiles schema)",
       "retry": "Retry",
-      "loadedFile": "{{roads}} road segments and {{places}} named places from the file {{file}} (not OpenStreetMap tiles)"
+      "loadedFile": "{{roads}} road segments and {{places}} named places from the file {{file}} (not OpenStreetMap tiles)",
+      "bundled": "{{roads}} road segments from OpenStreetMap, saved {{date}}"
     },
     "status": {
       "approximate": "APPROXIMATE",
       "manual": "MANUAL",
-      "unlocated": "NOT FOUND"
+      "unlocated": "NOT FOUND",
+      "assumed": "ASSUMED"
     },
     "statusLong": {
       "approximate": "Approximate — position taken from a name match in the map data (OpenStreetMap); not verified on site",
       "manual": "Placed manually; not verified on site",
-      "unlocated": "Not found in OpenStreetMap data — place it manually on the map"
+      "unlocated": "Not found in OpenStreetMap data — place it manually on the map",
+      "assumed": "Assumed — this name does not exist in OpenStreetMap; the most likely place was chosen. Please check and drag the marker"
     },
     "role": {
       "start": "Start",

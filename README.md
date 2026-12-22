@@ -144,12 +144,8 @@ and downhill gradient, and up/level/down distances.
 
 Open the page at `http://localhost:5173/routemap.html`, or click **Open the route map** in the Road train workspace. It draws all proposed tourist-train routes on real roads:
 
-- **Road data:**
-  - OpenStreetMap roads, places and points of interest are downloaded **in your browser** from OpenFreeMap vector tiles (z14, no API key).
-  - Roads are stitched across tile borders into a routing graph (a node every ≤ 20 m).
-  - Footpaths, steps and cycleways are never used.
-  - Service roads and tracks are allowed but flagged for field inspection.
-- **Stations** are located by matching their names in the OSM data and marked **APPROXIMATE**. Stations not found are listed as **NOT FOUND** and can be placed by hand (**MANUAL**). Every marker can be dragged to correct it.
+- **Road data:** OpenStreetMap roads (ODbL), saved on 22 Dec 2026 in `public/data/lustica_roads.json`, so routes appear at once. If that file is missing, the same data is fetched live from OpenFreeMap. Footpaths are never used; service roads and tracks are flagged for field inspection.
+- **Stations:** positions come from OpenStreetMap features (**APPROXIMATE**). Pecka, Azuro and Krtoli are not named there, so the most likely place was chosen (**ASSUMED**). Drag a marker or use *Place* to correct one (**MANUAL**, kept in that browser).
 - **Routes:** each route is the shortest road path between consecutive stations:
   - Phase 1 (blue, out and back with a turnaround at Azuro);
   - Phase 2 (green);
@@ -163,7 +159,8 @@ Open the page at `http://localhost:5173/routemap.html`, or click **Open the rout
   - popups for stations and routes;
   - comparison table with distance, round trip, climb and descent, steepest 50 m from the DEM, and indicative time (only for complete routes, at a stated 15 km/h assumption).
 - **Exports:** GeoJSON (routes, classified segments, stations), GPX (tracks and waypoints), and a comparison report (HTML), in Serbian or English.
-- **Offline fallback:** if the tiles cannot be reached, nothing is drawn, and you can load a road GeoJSON instead (for example an Overpass export with `highway` tags).
+
+**Live site:** https://vasketaske.github.io/lustica/routemap.html, served from the `gh-pages` branch, which holds the contents of `dist/`.
 
 ## 3. How the numbers are computed (`src/lib/analysis.ts`)
 

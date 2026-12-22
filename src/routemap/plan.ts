@@ -8,7 +8,7 @@ import type { Dem } from '../lib/dem';
 
 export type RouteId = 'p1' | 'p2' | 'p3a1' | 'p3a2' | 'p3b' | 'conn';
 export type LayerId = 'p1' | 'p2' | 'p3a' | 'p3b' | 'conn';
-export type StationStatus = 'approximate' | 'manual' | 'unlocated';
+export type StationStatus = 'approximate' | 'assumed' | 'manual' | 'unlocated';
 
 export interface StationDef {
   id: string;
@@ -40,6 +40,31 @@ export const STATIONS: StationDef[] = [
   { id: 'radovici', terms: ['radovic'], prefer: ['place', 'poi'] },
 ];
 
+/**
+ * Positions read from OpenStreetMap features on 22 Dec 2026. None is verified on site.
+ * `assumed` = the name does not exist in OpenStreetMap; the most likely place on the way was chosen.
+ */
+export const PRESETS: Record<string, { lngLat: LngLat; osm: string; assumed?: boolean }> = {
+  fire: { lngLat: [18.6666, 42.3914], osm: 'amenity=fire_station' },
+  golf: { lngLat: [18.6537, 42.3939], osm: 'Luštica Bay Golf Course' },
+  tennis: { lngLat: [18.6625, 42.3876], osm: 'leisure=pitch, sport=tennis' },
+  cedi: { lngLat: [18.6658, 42.386], osm: 'natural=beach (The Chedi Luštica Bay)' },
+  cave: { lngLat: [18.6613, 42.3856], osm: 'Špilja (restaurant)' },
+  marina: { lngLat: [18.6566, 42.3849], osm: 'natural=beach (Marina Beach Bar)' },
+  almara: { lngLat: [18.6521, 42.3823], osm: 'Almara (restaurant)' },
+  pecka: { lngLat: [18.6525, 42.3776], osm: 'natural=beach (Pura Vida)', assumed: true },
+  azuro: { lngLat: [18.6567, 42.3737], osm: 'natural=beach (Signorina)', assumed: true },
+  centrale: { lngLat: [18.6655, 42.3892], osm: 'amenity=parking, tourism=viewpoint' },
+  miriste: { lngLat: [18.5824, 42.3937], osm: 'Mirište' },
+  zanjice: { lngLat: [18.5795, 42.3977], osm: 'Žanjice (ferry_terminal)' },
+  rose: { lngLat: [18.5568, 42.4283], osm: 'Rose' },
+  krasici: { lngLat: [18.6417, 42.4118], osm: 'Krašići' },
+  solila: { lngLat: [18.7117, 42.3908], osm: 'Tivatska solila' },
+  bjelila: { lngLat: [18.6658, 42.4054], osm: 'Bjelila (bus_stop)' },
+  krtoli: { lngLat: [18.6928, 42.4013], osm: 'Uvala Krtole / Market Slavica', assumed: true },
+  radovici: { lngLat: [18.6716, 42.3963], osm: 'Radovići Centar (bus_stop)' },
+};
+
 export type Role = 'start' | 'stop' | 'final' | 'turnaround';
 export interface RouteDef { id: RouteId; layer: LayerId; color: string; dashed?: boolean; stations: string[]; returnMode: 'outAndBack' | 'oneWay' | 'tbd'; turnaround?: string }
 
@@ -58,11 +83,13 @@ export interface StationPos { id: string; lngLat: LngLat | null; status: Station
 const LUSTICA_CENTRE: LngLat = [18.62, 42.41];
 
 /** Find each station in the OSM names. Ambiguous matches keep the candidate preferred by layer/class and nearest the peninsula. */
-export function matchStations(data: NetData, manual: Record<string, LngLat>): Record<string, StationPos> {
+export function matchStations(data: NetData, manual: Record<string, LngLat>, presets: typeof PRESETS = PRESETS): Record<string, StationPos> {
   const out: Record<string, StationPos> = {};
   const places = data.places.map((p) => ({ ...p, n: norm(p.name) }));
   for (const s of STATIONS) {
     if (manual[s.id]) { out[s.id] = { id: s.id, lngLat: manual[s.id], status: 'manual', candidates: 0 }; continue; }
+    const ps = presets[s.id];
+    if (ps) { out[s.id] = { id: s.id, lngLat: ps.lngLat, status: ps.assumed ? 'assumed' : 'approximate', matchedName: ps.osm, matchedLayer: 'OpenStreetMap', candidates: 1 }; continue; }
     const cands = places.filter((p) => s.terms.some((t) => p.n === t || p.n.split(' ').some((w) => w.startsWith(t)) || (t.includes(' ') && p.n.includes(t))));
     // de-duplicate the same feature repeated in neighbouring tiles
     const uniq = cands.filter((c, i) => cands.findIndex((d) => d.n === c.n && dist(d.lngLat, c.lngLat) < 60) === i);
