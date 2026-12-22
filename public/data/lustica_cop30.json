@@ -1,0 +1,18 @@
+{
+  "name": "Copernicus DEM GLO-30 \u2014 Lu\u0161tica clip",
+  "type": "DSM (digital surface model: includes buildings & vegetation canopy)",
+  "resolution_arcsec": 1,
+  "vertical_datum": "EGM2008 (geoid)",
+  "units": "m",
+  "crs": "EPSG:4326",
+  "width": 1621,
+  "height": 793,
+  "west": 18.45,
+  "north": 42.52,
+  "east": 18.9,
+  "south": 42.3,
+  "min": -4.953799247741699,
+  "max": 1747.8116455078125,
+  "attribution": "Copernicus DEM GLO-30 \u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N42_00_E018_00_DEM/Copernicus_DSM_COG_10_N42_00_E018_00_DEM.tif"
+}
